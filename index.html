@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JS Secret Scanner</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --bg:       #060910;
+  --surface:  #0d1117;
+  --card:     #111820;
+  --border:   #1e2d3d;
+  --accent:   #00ff88;
+  --accent2:  #0066ff;
+  --red:      #ff4560;
+  --orange:   #ff8c00;
+  --yellow:   #ffd60a;
+  --blue:     #38bdf8;
+  --muted:    #4a5568;
+  --text:     #e2e8f0;
+  --mono:     'JetBrains Mono', monospace;
+  --ui:       'Inter', sans-serif;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--ui);min-height:100vh;overflow-x:hidden}
+
+/* grid bg */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(0,255,136,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,136,.03) 1px,transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;z-index:0;
+}
+
+/* ── HERO ── */
+.hero{
+  position:relative;z-index:1;
+  padding:48px 24px 36px;
+  max-width:860px;margin:0 auto;
+  text-align:center;
+}
+
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(0,255,136,.07);border:1px solid rgba(0,255,136,.2);
+  border-radius:20px;padding:5px 14px;
+  font-family:var(--mono);font-size:11px;color:var(--accent);
+  letter-spacing:1.5px;text-transform:uppercase;margin-bottom:22px;
+}
+.hero-eyebrow span{width:6px;height:6px;background:var(--accent);border-radius:50%;animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+.hero h1{
+  font-size:clamp(28px,5vw,52px);font-weight:700;line-height:1.1;
+  letter-spacing:-1px;margin-bottom:14px;
+}
+.hero h1 em{
+  font-style:normal;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+
+.hero p{font-size:15px;color:var(--muted);max-width:520px;margin:0 auto 32px;line-height:1.7}
+
+/* stats row */
+.stats-row{display:flex;justify-content:center;gap:24px;flex-wrap:wrap;margin-bottom:40px}
+.stat-item{text-align:center}
+.stat-item .n{font-family:var(--mono);font-size:26px;font-weight:700;color:var(--accent);line-height:1}
+.stat-item .l{font-size:11px;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:.5px}
+
+/* ── INPUT PANEL ── */
+.panel{
+  max-width:860px;margin:0 auto 20px;padding:0 20px;
+  position:relative;z-index:1;
+}
+
+.input-card{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:24px;
+}
+
+.input-label{font-size:11px;font-family:var(--mono);color:var(--accent);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:8px}
+
+.paste-area{
+  width:100%;min-height:140px;
+  background:var(--bg);border:1px solid var(--border);border-radius:8px;
+  padding:14px 16px;color:var(--text);
+  font-family:var(--mono);font-size:13px;line-height:1.7;
+  resize:vertical;outline:none;transition:border-color .2s;
+}
+.paste-area:focus{border-color:var(--accent)}
+.paste-area::placeholder{color:var(--muted)}
+
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+
+.mini-label{font-size:10px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px}
+select,input[type=text]{
+  width:100%;background:var(--bg);border:1px solid var(--border);border-radius:7px;
+  padding:9px 12px;color:var(--text);font-family:var(--mono);font-size:12px;
+  outline:none;transition:border-color .2s;
+}
+select:focus,input[type=text]:focus{border-color:var(--accent)}
+select option{background:var(--surface)}
+
+.btn-scan{
+  margin-top:16px;width:100%;
+  background:linear-gradient(135deg,#00cc6a,#0055dd);
+  border:none;border-radius:8px;padding:13px;
+  color:#fff;font-size:14px;font-weight:700;font-family:var(--ui);
+  cursor:pointer;letter-spacing:.3px;transition:all .2s;
+}
+.btn-scan:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn-scan:active{transform:translateY(0)}
+.btn-scan:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+/* ── PROGRESS ── */
+.progress-section{max-width:860px;margin:0 auto 16px;padding:0 20px;position:relative;z-index:1;display:none}
+.progress-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 20px}
+.prog-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.prog-title{font-family:var(--mono);font-size:12px;color:var(--accent)}
+.prog-count{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.prog-track{background:var(--border);border-radius:4px;height:4px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .3s;border-radius:4px}
+.prog-log{margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--muted);min-height:18px}
+
+/* ── RESULTS ── */
+.results-section{max-width:860px;margin:0 auto;padding:0 20px 48px;position:relative;z-index:1}
+
+.results-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.results-title{font-family:var(--mono);font-size:13px;color:var(--text)}
+
+.summary-chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--card);border:1px solid var(--border);border-radius:7px;padding:5px 12px;font-family:var(--mono);font-size:11px;display:flex;align-items:center;gap:6px}
+.chip .dot{width:7px;height:7px;border-radius:50%}
+
+/* filter */
+.filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.f-btn{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:5px;padding:4px 12px;font-size:12px;cursor:pointer;font-family:var(--ui);transition:all .15s}
+.f-btn:hover,.f-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(0,255,136,.05)}
+.exp-btn{margin-left:auto;background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:5px;padding:4px 12px;font-size:12px;cursor:pointer;font-family:var(--ui);transition:all .15s}
+.exp-btn:hover{border-color:var(--blue);color:var(--blue)}
+
+/* findings */
+.finding-card{
+  background:var(--card);border:1px solid var(--border);border-radius:10px;
+  margin-bottom:10px;overflow:hidden;transition:border-color .2s;
+}
+.finding-card:hover{border-color:#2a3f55}
+
+.finding-card.sev-critical{border-left:3px solid var(--red)}
+.finding-card.sev-high    {border-left:3px solid var(--orange)}
+.finding-card.sev-medium  {border-left:3px solid var(--yellow)}
+.finding-card.sev-low     {border-left:3px solid var(--blue)}
+.finding-card.sev-info    {border-left:3px solid var(--muted)}
+
+.fc-head{padding:12px 16px;display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+.sev-pill{font-size:9px;font-family:var(--mono);font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:4px;flex-shrink:0}
+.sp-critical{background:rgba(255,69,96,.15);color:var(--red);border:1px solid rgba(255,69,96,.3)}
+.sp-high    {background:rgba(255,140,0,.15);color:var(--orange);border:1px solid rgba(255,140,0,.3)}
+.sp-medium  {background:rgba(255,214,10,.1);color:var(--yellow);border:1px solid rgba(255,214,10,.25)}
+.sp-low     {background:rgba(56,189,248,.1);color:var(--blue);border:1px solid rgba(56,189,248,.25)}
+.sp-info    {background:rgba(74,85,104,.15);color:var(--muted);border:1px solid rgba(74,85,104,.3)}
+
+.fc-type{font-size:13px;font-weight:600;flex:1}
+.fc-source{font-family:var(--mono);font-size:10px;color:var(--muted);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc-toggle{color:var(--muted);font-size:11px;transition:transform .2s}
+.finding-card.open .fc-toggle{transform:rotate(180deg)}
+
+.fc-body{display:none;padding:0 16px 14px;border-top:1px solid var(--border)}
+.finding-card.open .fc-body{display:block}
+
+.match-block{
+  background:var(--bg);border:1px solid var(--border);border-radius:7px;
+  padding:12px 14px;margin-top:12px;
+  font-family:var(--mono);font-size:12px;line-height:1.6;
+  word-break:break-all;white-space:pre-wrap;
+  color:var(--accent);
+}
+
+.meta-row{display:grid;grid-template-columns:90px 1fr;gap:4px 12px;margin-top:10px;font-size:12px}
+.mk{color:var(--muted);font-family:var(--mono);font-size:11px}
+.mv{font-family:var(--mono);word-break:break-all}
+.mv.danger{color:var(--red)}
+
+.impact-box{background:rgba(255,69,96,.05);border:1px solid rgba(255,69,96,.15);border-radius:6px;padding:9px 12px;margin-top:10px;font-size:12px;color:#ffb3be;line-height:1.5}
+
+/* empty */
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-icon{font-size:44px;margin-bottom:14px;opacity:.4}
+.empty-title{font-size:15px;font-weight:600;color:#64748b;margin-bottom:6px}
+.empty-sub{font-size:12px;line-height:1.7;max-width:340px;margin:0 auto}
+
+/* paste tab info */
+.how-it-works{
+  background:rgba(0,255,136,.04);border:1px solid rgba(0,255,136,.12);
+  border-radius:8px;padding:12px 16px;margin-top:14px;
+  font-size:12px;color:var(--muted);line-height:1.7;
+}
+.how-it-works strong{color:var(--accent)}
+
+@media(max-width:600px){
+  .row2{grid-template-columns:1fr}
+  .meta-row{grid-template-columns:1fr}
+  .mk{color:var(--accent);margin-top:6px}
+}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-eyebrow"><span></span> Bug Bounty Recon Tool</div>
+  <h1>JS Secret <em>Scanner</em></h1>
+  <p>Paste JavaScript source code or HTML source — the scanner extracts API keys, tokens, credentials, and sensitive endpoints instantly.</p>
+  <div class="stats-row">
+    <div class="stat-item"><div class="n">40+</div><div class="l">Patterns</div></div>
+    <div class="stat-item"><div class="n">100%</div><div class="l">Client-side</div></div>
+    <div class="stat-item"><div class="n">0</div><div class="l">Data sent</div></div>
+  </div>
+</div>
+
+<!-- INPUT -->
+<div class="panel">
+  <div class="input-card">
+    <div class="input-label">// Paste Source Code</div>
+    <textarea class="paste-area" id="source-input"
+      placeholder="Paste JS file content, HTML source, or any code here...
+
+Examples:
+  const API_KEY = 'AIzaSyXXXXXX';
+  var stripe = Stripe('sk_live_XXXX');
+  firebase.initializeApp({ apiKey: 'AIza...', databaseURL: 'https://xxx.firebaseio.com' });
+  Authorization: Bearer eyJhbGc..."></textarea>
+
+    <div class="row2">
+      <div>
+        <div class="mini-label">Source Label (optional)</div>
+        <input type="text" id="source-label" placeholder="e.g. main.chunk.js" />
+      </div>
+      <div>
+        <div class="mini-label">Filter Severity</div>
+        <select id="sev-filter">
+          <option value="all">All severities</option>
+          <option value="critical">Critical only</option>
+          <option value="high">High & Critical</option>
+          <option value="medium">Medium and above</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="how-it-works">
+      <strong>How to use:</strong> Open your target in browser → DevTools (F12) → Sources tab → copy any JS file content → paste here and scan.<br>
+      Or: right-click page → View Page Source → copy all → paste here.
+    </div>
+
+    <button class="btn-scan" onclick="runScan()">⚡ Scan for Secrets</button>
+  </div>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress-section" id="prog-section">
+  <div class="progress-card">
+    <div class="prog-top">
+      <div class="prog-title">// Scanning...</div>
+      <div class="prog-count" id="prog-count">0 / 40 patterns</div>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+    <div class="prog-log" id="prog-log">Initializing...</div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div class="results-section" id="results-section"></div>
+
+<script>
+// ── PATTERNS ──────────────────────────────────────────────────────────────────
+const PATTERNS = [
+  // Critical
+  { type:"AWS Access Key ID",       sev:"critical", re:/AKIA[0-9A-Z]{16}/g,
+    impact:"Full AWS account access possible. Rotate immediately via IAM console." },
+  { type:"AWS Secret Access Key",   sev:"critical", re:/(?:aws.{0,30}secret|secret.{0,15}key).{0,15}["'\s:=]+([A-Za-z0-9\/+=]{40})/gi,
+    impact:"Paired with Access Key ID — grants full programmatic AWS access." },
+  { type:"Stripe Secret Key (Live)",sev:"critical", re:/sk_live_[0-9a-zA-Z]{24,}/g,
+    impact:"Can charge cards, access customer data, issue refunds. Critical exposure." },
+  { type:"Stripe Restricted Key",   sev:"high",     re:/rk_live_[0-9a-zA-Z]{24,}/g,
+    impact:"Restricted Stripe key with partial API access." },
+  { type:"PayPal/Braintree Token",  sev:"critical", re:/access_token\$production\$[0-9a-z]{16}\$[0-9a-f]{32}/g,
+    impact:"Live payment processing token." },
+  { type:"GitHub PAT (classic)",    sev:"critical", re:/ghp_[A-Za-z0-9]{36}/g,
+    impact:"Can access/modify private repos. Check scopes immediately." },
+  { type:"GitHub Fine-grained PAT", sev:"critical", re:/github_pat_[A-Za-z0-9_]{82}/g,
+    impact:"Fine-grained GitHub token — repo/org access." },
+  { type:"GitHub OAuth Token",      sev:"critical", re:/gho_[A-Za-z0-9]{36}/g,
+    impact:"OAuth app token with GitHub access." },
+  { type:"GitLab PAT",              sev:"critical", re:/glpat-[A-Za-z0-9\-_]{20}/g,
+    impact:"GitLab personal access token." },
+  { type:"Slack Bot Token",         sev:"critical", re:/xoxb-[0-9]{6,}-[0-9]{6,}-[A-Za-z0-9]{24}/g,
+    impact:"Can read/write Slack messages, access workspace data." },
+  { type:"Slack User Token",        sev:"critical", re:/xoxp-[0-9]+-[0-9]+-[0-9]+-[a-f0-9]+/g,
+    impact:"User-level Slack token — full workspace access as that user." },
+  { type:"Slack Webhook URL",       sev:"high",     re:/https:\/\/hooks\.slack\.com\/services\/T[A-Z0-9]+\/B[A-Z0-9]+\/[A-Za-z0-9]+/g,
+    impact:"Can post messages to Slack channel. Can be abused for phishing." },
+  { type:"SendGrid API Key",        sev:"critical", re:/SG\.[A-Za-z0-9\-_]{22}\.[A-Za-z0-9\-_]{43}/g,
+    impact:"Full email sending capability — can be used for phishing at scale." },
+  { type:"Twilio Account SID",      sev:"high",     re:/AC[a-zA-Z0-9]{32}/g,
+    impact:"Twilio account identifier — paired with Auth Token grants full access." },
+  { type:"Twilio Auth Token",       sev:"critical", re:/(?:twilio.{0,20}|auth.{0,10})["'\s:=]+([0-9a-f]{32})/gi,
+    impact:"Can make calls, send SMS, access account data." },
+  { type:"Shopify Token",           sev:"critical", re:/shp(?:ss|at|ca|pa)_[a-fA-F0-9]{32}/g,
+    impact:"Shopify store access — orders, products, customers." },
+  { type:"Private Key Block",       sev:"critical", re:/-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----/g,
+    impact:"Private cryptographic key exposed. Full compromise risk." },
+  { type:"Database Connection String",sev:"critical",re:/(?:mongodb|mysql|postgresql|redis|mssql):\/\/[^\s"'<>]{10,}/gi,
+    impact:"Direct database access with credentials in URL." },
+  { type:"Azure Storage Key",       sev:"critical", re:/DefaultEndpointsProtocol=https;AccountName=[^;]+;AccountKey=[A-Za-z0-9+\/=]{80,}/g,
+    impact:"Full Azure blob storage access." },
+  { type:"GCP Service Account",     sev:"critical", re:/"type"\s*:\s*"service_account"/g,
+    impact:"GCP service account JSON detected — cloud infrastructure access." },
+
+  // High
+  { type:"Google API Key",          sev:"high",     re:/AIza[0-9A-Za-z\-_]{35}/g,
+    impact:"Check enabled APIs — could allow Maps, Gmail, YouTube API abuse." },
+  { type:"Firebase Config",         sev:"high",     re:/https:\/\/[a-z0-9-]+\.firebaseio\.com/g,
+    impact:"Firebase Realtime DB URL — test if read/write rules are open." },
+  { type:"JWT Token",               sev:"high",     re:/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,
+    impact:"Decode on jwt.io — check algorithm (none/HS256), expiry, sensitive claims." },
+  { type:"Bearer Token",            sev:"high",     re:/(?:bearer|authorization)["'\s:]+([A-Za-z0-9\-._~+\/]{20,}=*)/gi,
+    impact:"Active auth token — test if still valid against API endpoints." },
+  { type:"Basic Auth in URL",       sev:"critical", re:/https?:\/\/[^:@\s]+:[^@\s]+@[^\s"'<>]+/g,
+    impact:"Credentials embedded in URL — plaintext exposure." },
+  { type:"Hardcoded Password",      sev:"high",     re:/(?:password|passwd|pwd)\s*[:=]\s*["']([^"']{6,})["']/gi,
+    impact:"Hardcoded credential — test against login endpoints and other services." },
+  { type:"API Key (Generic)",       sev:"high",     re:/(?:api_key|apikey|api-key)\s*[:=]\s*["']([A-Za-z0-9\-_]{10,})["']/gi,
+    impact:"Generic API key — identify the service and test permissions." },
+  { type:"Secret (Generic)",        sev:"high",     re:/(?:client_secret|app_secret)\s*[:=]\s*["']([A-Za-z0-9\-_!@#$%]{8,})["']/gi,
+    impact:"OAuth client secret — can impersonate the application." },
+  { type:"Access Token (Generic)",  sev:"high",     re:/(?:access_token|accesstoken)\s*[:=]\s*["']([A-Za-z0-9\-_.]{16,})["']/gi,
+    impact:"Active session token — test against API endpoints." },
+  { type:"NPM Token",               sev:"high",     re:/npm_[A-Za-z0-9]{36}/g,
+    impact:"Can publish packages or access private npm registry." },
+  { type:"Discord Bot Token",       sev:"high",     re:/[MN][A-Za-z0-9]{23}\.[A-Za-z0-9\-_]{6}\.[A-Za-z0-9\-_]{27}/g,
+    impact:"Discord bot token — full bot API access." },
+  { type:"Discord Webhook",         sev:"medium",   re:/https:\/\/discord(?:app)?\.com\/api\/webhooks\/[0-9]+\/[A-Za-z0-9_-]+/g,
+    impact:"Can post to Discord channel — phishing/spam risk." },
+  { type:"Telegram Bot Token",      sev:"high",     re:/[0-9]{8,10}:[A-Za-z0-9_-]{35}/g,
+    impact:"Full Telegram bot API control." },
+
+  // Medium
+  { type:"Google OAuth Client ID",  sev:"medium",   re:/[0-9]+-[0-9A-Za-z_]+\.apps\.googleusercontent\.com/g,
+    impact:"OAuth client ID — note for client_secret hunting." },
+  { type:"Mapbox Token",            sev:"medium",   re:/pk\.eyJ1[A-Za-z0-9._-]+/g,
+    impact:"Mapbox public token — can be abused for tile requests." },
+  { type:"Mailgun Key",             sev:"high",     re:/key-[0-9a-zA-Z]{32}/g,
+    impact:"Can send emails as the domain — phishing risk." },
+  { type:"Mailchimp Key",           sev:"high",     re:/[0-9a-f]{32}-us[0-9]{1,2}/g,
+    impact:"Mailchimp API key — contact list access, campaign sending." },
+  { type:"S3 Bucket URL",           sev:"medium",   re:/[a-z0-9.-]+\.s3(?:\.[a-z0-9-]+)?\.amazonaws\.com/g,
+    impact:"Test for public read/write: aws s3 ls s3://bucket-name" },
+  { type:"Internal API Endpoint",   sev:"medium",   re:/https?:\/\/(?:api|internal|dev|staging|admin|backend)\.[a-z0-9.-]+\/[^\s"'<>]{4,}/gi,
+    impact:"Internal endpoint exposed in client-side code — test for auth bypass." },
+  { type:"Private IP Address",      sev:"low",      re:/(?<![.\d])(?:10\.|172\.(?:1[6-9]|2\d|3[01])\.|192\.168\.)\d{1,3}\.\d{1,3}(?![.\d])/g,
+    impact:"Internal IP in JS — indicates network topology / internal services." },
+  { type:"Stripe Test Key",         sev:"info",     re:/sk_test_[0-9a-zA-Z]{24,}/g,
+    impact:"Test environment key — lower risk but confirms Stripe usage." },
+];
+
+// ── SCAN ─────────────────────────────────────────────────────────────────────
+let allFindings = [];
+let activeFilter = 'all';
+
+async function runScan() {
+  const src = document.getElementById('source-input').value.trim();
+  if (!src) { alert('Paste some source code first.'); return; }
+
+  allFindings = [];
+  activeFilter = 'all';
+  document.getElementById('results-section').innerHTML = '';
+  document.getElementById('prog-section').style.display = 'block';
+  document.querySelector('.btn-scan').disabled = true;
+
+  const label = document.getElementById('source-label').value.trim() || 'pasted-source';
+  const sevFilter = document.getElementById('sev-filter').value;
+  const total = PATTERNS.length;
+
+  for (let i = 0; i < PATTERNS.length; i++) {
+    const p = PATTERNS[i];
+    const pct = Math.round((i / total) * 100);
+    document.getElementById('prog-fill').style.width = pct + '%';
+    document.getElementById('prog-count').textContent = `${i+1} / ${total} patterns`;
+    document.getElementById('prog-log').textContent = `Checking: ${p.type}...`;
+
+    // yield to browser
+    await new Promise(r => setTimeout(r, 8));
+
+    p.re.lastIndex = 0;
+    const matches = [];
+    let m;
+    while ((m = p.re.exec(src)) !== null) {
+      const val = (typeof m[1] === 'string' ? m[1] : m[0]).trim();
+      if (val.length >= 6 && !['true','false','null','undefined'].includes(val)) {
+        if (!matches.find(x => x === val)) matches.push(val);
+      }
+    }
+    if (matches.length) {
+      for (const val of matches) {
+        allFindings.push({ type: p.type, sev: p.sev, match: val, source: label, impact: p.impact });
+      }
+    }
+  }
+
+  // dedup
+  const seen = new Set();
+  allFindings = allFindings.filter(f => {
+    const k = f.type + '|' + f.match.slice(0, 40);
+    if (seen.has(k)) return false;
+    seen.add(k); return true;
+  });
+
+  // filter severity
+  const sevMap = { critical:0, high:1, medium:2, low:3, info:4 };
+  const filterMap = { all:4, critical:0, high:1, medium:2 };
+  const maxSev = filterMap[sevFilter] ?? 4;
+  const filtered = allFindings.filter(f => (sevMap[f.sev] ?? 4) <= maxSev);
+  filtered.sort((a,b) => (sevMap[a.sev]??4) - (sevMap[b.sev]??4));
+
+  document.getElementById('prog-fill').style.width = '100%';
+  document.getElementById('prog-log').textContent = `Done — ${filtered.length} findings from ${total} patterns.`;
+  document.querySelector('.btn-scan').disabled = false;
+
+  renderResults(filtered);
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+const SEV_COLOR = { critical:'#ff4560', high:'#ff8c00', medium:'#ffd60a', low:'#38bdf8', info:'#4a5568' };
+
+function renderResults(findings) {
+  const sec = document.getElementById('results-section');
+  if (!findings.length) {
+    sec.innerHTML = `<div class="empty"><div class="empty-icon">✅</div><div class="empty-title">No secrets detected</div><div class="empty-sub">The scanner ran ${PATTERNS.length} patterns and found nothing matching. Try pasting a different file or check if the code is minified/obfuscated.</div></div>`;
+    return;
+  }
+
+  const counts = {};
+  findings.forEach(f => counts[f.sev] = (counts[f.sev]||0) + 1);
+
+  let html = `
+    <div class="results-header">
+      <div class="results-title">// ${findings.length} finding${findings.length!==1?'s':''} detected</div>
+      <div class="summary-chips">
+        ${['critical','high','medium','low','info'].filter(s=>counts[s]).map(s=>`
+          <div class="chip">
+            <span class="dot" style="background:${SEV_COLOR[s]}"></span>
+            <span style="color:${SEV_COLOR[s]};font-weight:600">${counts[s]}</span>
+            <span style="color:var(--muted)">${s}</span>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <button class="f-btn ${activeFilter==='all'?'active':''}" onclick="setFilter('all')">All (${findings.length})</button>
+      ${['critical','high','medium'].filter(s=>counts[s]).map(s=>`
+        <button class="f-btn ${activeFilter===s?'active':''}" onclick="setFilter('${s}')">${s.charAt(0).toUpperCase()+s.slice(1)} (${counts[s]})</button>`).join('')}
+      <button class="exp-btn" onclick="exportMD()">⬇ Export MD</button>
+      <button class="exp-btn" onclick="exportJSON()">⬇ JSON</button>
+    </div>
+    <div id="findings-list">`;
+
+  findings.forEach((f, i) => {
+    html += `
+    <div class="finding-card sev-${f.sev}" id="fc-${i}">
+      <div class="fc-head" onclick="toggleCard(${i})">
+        <span class="sev-pill sp-${f.sev}">${f.sev}</span>
+        <span class="fc-type">${esc(f.type)}</span>
+        <span class="fc-source">${esc(f.source)}</span>
+        <span class="fc-toggle">▼</span>
+      </div>
+      <div class="fc-body">
+        <div class="match-block">${esc(f.match)}</div>
+        <div class="meta-row">
+          <span class="mk">Type</span><span class="mv">${esc(f.type)}</span>
+          <span class="mk">Severity</span><span class="mv danger">${f.sev.toUpperCase()}</span>
+          <span class="mk">Source</span><span class="mv">${esc(f.source)}</span>
+          <span class="mk">Length</span><span class="mv">${f.match.length} chars</span>
+        </div>
+        ${f.impact ? `<div class="impact-box">⚡ <strong>Impact:</strong> ${esc(f.impact)}</div>` : ''}
+      </div>
+    </div>`;
+  });
+
+  html += `</div>`;
+  sec.innerHTML = html;
+}
+
+function toggleCard(i) {
+  const c = document.getElementById('fc-'+i);
+  c.classList.toggle('open');
+}
+
+function setFilter(f) {
+  activeFilter = f;
+  const sevMap = {critical:0,high:1,medium:2,low:3,info:4};
+  const maxMap = {all:4,critical:0,high:1,medium:2,low:3};
+  const max = maxMap[f] ?? 4;
+  const filtered = allFindings.filter(x => (sevMap[x.sev]??4) <= max);
+  filtered.sort((a,b)=>(sevMap[a.sev]??4)-(sevMap[b.sev]??4));
+  renderResults(filtered);
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function exportMD() {
+  const date = new Date().toISOString().slice(0,10);
+  let md = `# JS Secret Scan Report\n\n**Date:** ${date}  \n**Findings:** ${allFindings.length}\n\n---\n\n`;
+  allFindings.forEach(f => {
+    md += `### [${f.sev.toUpperCase()}] ${f.type}\n\n`;
+    md += `- **Match:** \`${f.match}\`\n`;
+    md += `- **Source:** \`${f.source}\`\n`;
+    if(f.impact) md += `- **Impact:** ${f.impact}\n`;
+    md += `\n`;
+  });
+  dl(`secrets-${date}.md`, md, 'text/markdown');
+}
+
+function exportJSON() {
+  dl('secrets.json', JSON.stringify({ date: new Date().toISOString(), findings: allFindings }, null, 2), 'application/json');
+}
+
+function dl(name, content, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content],{type}));
+  a.download = name; a.click();
+}
+</script>
+</body>
+</html>
